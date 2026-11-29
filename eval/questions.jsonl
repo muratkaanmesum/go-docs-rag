@@ -1,0 +1,50 @@
+{"question": "How do I work on two modules locally at the same time?", "expected": ["go.dev/doc/tutorial/workspaces", "go.dev/blog/get-familiar-with-workspaces"], "type": "how-to"}
+{"question": "Can I range over an integer now, and since which version?", "expected": ["go.dev/doc/go1.22", "go.dev/ref/spec"], "type": "version"}
+{"question": "What changed about loop variables so goroutines don't all see the last value?", "expected": ["go.dev/blog/loopvar-preview", "go.dev/doc/go1.22"], "type": "conceptual"}
+{"question": "How do I enable profile-guided optimization?", "expected": ["go.dev/doc/pgo", "go.dev/blog/pgo", "go.dev/blog/pgo-preview"], "type": "identifier"}
+{"question": "How do I write a fuzz test?", "expected": ["go.dev/doc/tutorial/fuzz", "go.dev/doc/security/fuzz/"], "type": "how-to"}
+{"question": "What does \"happens before\" mean in Go?", "expected": ["go.dev/ref/mem"], "type": "conceptual"}
+{"question": "How do type parameter constraints work?", "expected": ["go.dev/blog/intro-generics", "go.dev/doc/tutorial/generics", "go.dev/ref/spec"], "type": "conceptual"}
+{"question": "How do I link to another package in a doc comment?", "expected": ["go.dev/doc/comment"], "type": "how-to"}
+{"question": "How do I add and upgrade a dependency?", "expected": ["go.dev/doc/modules/managing-dependencies"], "type": "how-to"}
+{"question": "Why should I use a select with channels?", "expected": ["go.dev/doc/effective_go", "go.dev/ref/spec"], "type": "conceptual"}
+{"question": "Which Go version added structured logging?", "expected": ["go.dev/doc/go1.21", "go.dev/blog/slog"], "type": "version"}
+{"question": "What does GOFLAGS=-modcacherw do?", "expected": ["go.dev/ref/mod"], "type": "identifier"}
+{"question": "How do I stop the go command from downloading a newer toolchain on its own?", "expected": ["go.dev/doc/toolchain"], "type": "how-to"}
+{"question": "How can I find data races in my program?", "expected": ["go.dev/doc/articles/race_detector", "go.dev/blog/race-detector"], "type": "how-to"}
+{"question": "What's the right way to cancel a database query that takes too long?", "expected": ["go.dev/doc/database/cancel-operations"], "type": "how-to"}
+{"question": "How do I keep my database/sql code safe from SQL injection?", "expected": ["go.dev/doc/database/sql-injection"], "type": "how-to"}
+{"question": "What do GOGC and GOMEMLIMIT control?", "expected": ["go.dev/doc/gc-guide"], "type": "identifier"}
+{"question": "How should I wrap errors so callers can still check them with errors.Is?", "expected": ["go.dev/blog/go1.13-errors"], "type": "identifier"}
+{"question": "How do I get coverage numbers for an integration test, not just unit tests?", "expected": ["go.dev/doc/build-cover", "go.dev/blog/integration-test-coverage"], "type": "how-to"}
+{"question": "How do I release v2 of my module?", "expected": ["go.dev/doc/modules/major-version", "go.dev/blog/v2-go-modules"], "type": "how-to"}
+{"question": "How do I check my project for known vulnerabilities?", "expected": ["go.dev/doc/tutorial/govulncheck", "go.dev/blog/govulncheck", "go.dev/doc/security/vuln/"], "type": "how-to"}
+{"question": "How do I write a function I can use in a for range loop as an iterator?", "expected": ["go.dev/blog/range-functions", "go.dev/doc/go1.23", "go.dev/ref/spec"], "type": "version"}
+{"question": "Is it OK to store a context in a struct field?", "expected": ["go.dev/blog/context-and-structs"], "type": "conceptual"}
+{"question": "What happens to deferred calls when a function panics?", "expected": ["go.dev/blog/defer-panic-and-recover", "go.dev/doc/effective_go", "go.dev/ref/spec"], "type": "conceptual"}
+{"question": "How do I build a small REST API with Gin?", "expected": ["go.dev/doc/tutorial/web-service-gin"], "type": "how-to"}
+{"question": "What's the new way to write benchmark loops with testing.B?", "expected": ["go.dev/blog/testing-b-loop", "go.dev/doc/go1.24"], "type": "identifier"}
+{"question": "How can I test code that sleeps or uses timers without actually waiting?", "expected": ["go.dev/blog/synctest", "go.dev/blog/testing-time"], "type": "conceptual"}
+{"question": "What is GONOSUMDB for?", "expected": ["go.dev/ref/mod"], "type": "identifier"}
+{"question": "How do I retract a version I already published?", "expected": ["go.dev/ref/mod", "go.dev/doc/modules/release-workflow"], "type": "how-to"}
+{"question": "What does the toolchain line in go.mod do?", "expected": ["go.dev/doc/toolchain"], "type": "identifier"}
+{"question": "How do I turn off Go telemetry?", "expected": ["go.dev/doc/telemetry"], "type": "how-to"}
+{"question": "Why are Go binaries so big?", "expected": ["go.dev/doc/faq"], "type": "conceptual"}
+{"question": "Can the runtime find goroutines that are stuck forever?", "expected": ["go.dev/blog/goroutine-leak-profiles", "go.dev/doc/go1.26", "go.dev/doc/go1.27", "go.dev/doc/diagnostics"], "type": "conceptual"}
+{"question": "How can I save memory when I have lots of duplicate strings?", "expected": ["go.dev/blog/unique"], "type": "conceptual"}
+{"question": "How are Go maps implemented now?", "expected": ["go.dev/blog/swisstable"], "type": "conceptual"}
+{"question": "How do I stop a user-supplied file name from escaping a directory?", "expected": ["go.dev/blog/osroot"], "type": "how-to"}
+{"question": "What is GOEXPERIMENT=greenteagc?", "expected": ["go.dev/blog/greenteagc"], "type": "identifier"}
+{"question": "How do I run cleanup code when an object is garbage collected?", "expected": ["go.dev/blog/cleanups-and-weak"], "type": "how-to"}
+{"question": "How many CPUs does a Go program use inside a container with a CPU limit?", "expected": ["go.dev/blog/container-aware-gomaxprocs"], "type": "version"}
+{"question": "What does GODEBUG=gctrace=1 print?", "expected": ["go.dev/doc/gc-guide", "go.dev/doc/diagnostics"], "type": "identifier"}
+{"question": "Can I write to a nil map?", "expected": ["go.dev/ref/spec", "go.dev/doc/effective_go"], "type": "conceptual"}
+{"question": "How do I export a Go function to the WebAssembly host?", "expected": ["go.dev/blog/wasmexport", "go.dev/doc/go1.24", "go.dev/blog/go1.24"], "type": "how-to"}
+{"question": "What is the difference between go install and go get now?", "expected": ["go.dev/doc/go-get-install-deprecation", "go.dev/doc/go1.17", "go.dev/doc/go1.18"], "type": "version"}
+{"question": "How do I record the last few seconds of an execution trace when something goes wrong?", "expected": ["go.dev/blog/flight-recorder"], "type": "how-to"}
+{"question": "What does go mod vendor do with the vendor/modules.txt file?", "expected": ["go.dev/ref/mod"], "type": "identifier"}
+{"question": "How do I make my module path match where the code lives for a vanity import?", "expected": ["go.dev/ref/mod", "go.dev/doc/modules/managing-source"], "type": "how-to"}
+{"question": "Why can't I compare two slices with ==?", "expected": ["go.dev/doc/faq", "go.dev/ref/spec"], "type": "conceptual"}
+{"question": "How do I configure a Kubernetes ingress?", "expected": [], "type": "unanswerable"}
+{"question": "How do I center a div with CSS flexbox?", "expected": [], "type": "unanswerable"}
+{"question": "Which React state management library should I pick?", "expected": [], "type": "unanswerable"}
