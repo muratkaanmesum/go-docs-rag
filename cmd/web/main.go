@@ -37,7 +37,10 @@ type server struct {
 	embedder *ingest.Embedder
 	model    string
 	k        int
+	poolSize int
 }
+
+var modes = map[string]bool{"vector": true, "hybrid": true, "rerank": true, "hybrid-rerank": true}
 
 type chunk struct {
 	N           int     `json:"n"`
@@ -56,6 +59,7 @@ func main() {
 	addr := flag.String("addr", defaultAddr, "listen address; ADDR env overrides the localhost default")
 	model := flag.String("model", "claude-sonnet-5-5", "Claude model ID")
 	k := flag.Int("k", 5, "chunks to retrieve")
+	poolSize := flag.Int("pool", 20, "candidates per leg for hybrid and rerank")
 	flag.Parse()
 	ctx := context.Background()
 
@@ -76,7 +80,7 @@ func main() {
 	}
 	defer pool.Close()
 
-	s := &server{pool: pool, embedder: ingest.NewEmbedder(), model: *model, k: *k}
+	s := &server{pool: pool, embedder: ingest.NewEmbedder(), model: *model, k: *k, poolSize: *poolSize}
 	files, _ := fs.Sub(static, "static")
 	mux := http.NewServeMux()
 	mux.Handle("GET /", http.FileServerFS(files))
@@ -103,7 +107,7 @@ func basicAuth(next http.Handler, user, pass string) http.Handler {
 	})
 }
 
-func (s *server) retrieve(ctx context.Context, question string) ([]retrieve.Result, error) {
+func (s *server) retrieve(ctx context.Context, question, mode string) ([]retrieve.Result, error) {
 	vecs, _, err := s.embedder.Embed(ctx, []string{question})
 	if err != nil {
 		return nil, fmt.Errorf("embedding the question failed (is Ollama running?): %w", err)
@@ -113,15 +117,15 @@ func (s *server) retrieve(ctx context.Context, question string) ([]retrieve.Resu
 		return nil, fmt.Errorf("database unreachable (is docker compose up?): %w", err)
 	}
 	defer conn.Release()
-	return retrieve.Vector(ctx, conn.Conn(), vecs[0], s.k)
+	return retrieve.NewSearcher(mode, s.poolSize)(ctx, conn.Conn(), question, vecs[0], s.k)
 }
 
 func (s *server) handleRetrieve(w http.ResponseWriter, r *http.Request) {
-	q, ok := readQuestion(w, r)
+	q, mode, ok := readQuestion(w, r)
 	if !ok {
 		return
 	}
-	results, err := s.retrieve(r.Context(), q)
+	results, err := s.retrieve(r.Context(), q, mode)
 	if err != nil {
 		writeError(w, http.StatusBadGateway, err)
 		return
@@ -141,13 +145,13 @@ func (s *server) handleRetrieve(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *server) handleAnswer(w http.ResponseWriter, r *http.Request) {
-	q, ok := readQuestion(w, r)
+	q, mode, ok := readQuestion(w, r)
 	if !ok {
 		return
 	}
 	ctx, cancel := context.WithTimeout(r.Context(), 2*time.Minute)
 	defer cancel()
-	results, err := s.retrieve(ctx, q)
+	results, err := s.retrieve(ctx, q, mode)
 	if err != nil {
 		writeError(w, http.StatusBadGateway, err)
 		return
@@ -198,20 +202,28 @@ func excerpt(content string, n int) string {
 	return strings.TrimRightFunc(content[:n], func(r rune) bool { return r != ' ' }) + "…"
 }
 
-func readQuestion(w http.ResponseWriter, r *http.Request) (string, bool) {
+func readQuestion(w http.ResponseWriter, r *http.Request) (string, string, bool) {
 	var body struct {
 		Question string `json:"question"`
+		Mode     string `json:"mode"`
 	}
 	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 4<<10)).Decode(&body); err != nil {
-		writeError(w, http.StatusBadRequest, fmt.Errorf("send JSON like {\"question\": \"...\"}"))
-		return "", false
+		writeError(w, http.StatusBadRequest, fmt.Errorf("send JSON like {\"question\": \"...\", \"mode\": \"vector\"}"))
+		return "", "", false
 	}
 	q := strings.TrimSpace(body.Question)
 	if q == "" {
 		writeError(w, http.StatusBadRequest, fmt.Errorf("type a question first"))
-		return "", false
+		return "", "", false
 	}
-	return q, true
+	if body.Mode == "" {
+		body.Mode = "vector"
+	}
+	if !modes[body.Mode] {
+		writeError(w, http.StatusBadRequest, fmt.Errorf("unknown retrieval mode %q", body.Mode))
+		return "", "", false
+	}
+	return q, body.Mode, true
 }
 
 func writeJSON(w http.ResponseWriter, v any) {

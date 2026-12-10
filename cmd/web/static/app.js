@@ -3,6 +3,7 @@ const input = document.getElementById("q");
 const log = document.getElementById("log");
 const reading = document.getElementById("reading");
 const starters = document.getElementById("starters");
+const modeSelect = document.getElementById("mode");
 
 const RULER_MIN = 0.2; // fixed scale, so rulers from different questions compare
 const RULER_MAX = 0.6;
@@ -26,11 +27,11 @@ input.addEventListener("input", () => {
   input.style.height = input.scrollHeight + "px";
 });
 
-async function post(path, question) {
+async function post(path, question, mode) {
   const res = await fetch(path, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ question }),
+    body: JSON.stringify({ question, mode }),
   });
   const data = await res.json();
   if (!res.ok) throw new Error(data.error || res.statusText);
@@ -45,10 +46,12 @@ async function ask(raw) {
   starters.hidden = true;
   setBusy(true);
 
+  const mode = modeSelect.value; // read once so both calls use the same mode even if the select changes mid-answer
+  const modeLabel = modeSelect.selectedOptions[0].textContent;
   const turn = { question, chunks: null, cited: [] };
   turns.push(turn);
   turn.el = el("li", { class: "turn" }, [
-    el("p", { class: "question" }, question),
+    el("p", { class: "question" }, `${question} · ${modeLabel}`),
     el("div", { class: "body" }, [el("p", { class: "status" }, "Searching the docs…")]),
   ]);
   turn.el.addEventListener("click", (e) => {
@@ -60,11 +63,11 @@ async function ask(raw) {
   const body = turn.el.querySelector(".body");
 
   try {
-    turn.chunks = (await post("/api/retrieve", question)).chunks;
+    turn.chunks = (await post("/api/retrieve", question, mode)).chunks;
     refresh(turn);
     body.replaceChildren(el("p", { class: "status" }, "Writing an answer from these passages…"));
 
-    const res = await post("/api/answer", question);
+    const res = await post("/api/answer", question, mode);
     turn.cited = res.cited;
     const answer = el("div", { class: "answer" + (res.refused ? " refused" : "") });
     answer.innerHTML = res.html; // server-rendered Markdown; raw HTML from the model is escaped there

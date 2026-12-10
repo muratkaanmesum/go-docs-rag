@@ -149,6 +149,15 @@ a { color: var(--cyan); }
   max-height: 10rem;
 }
 .composer textarea:focus-visible { outline-offset: 0; }
+.composer select {
+  padding: 0 .6rem;
+  border: 1.5px solid var(--ink);
+  border-radius: 6px;
+  background: var(--white);
+  color: var(--ink);
+  font: inherit;
+  cursor: pointer;
+}
 .composer button {
   padding: 0 1.3rem;
   border: 0;

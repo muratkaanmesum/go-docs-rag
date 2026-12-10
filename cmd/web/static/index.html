@@ -28,6 +28,13 @@
     <form class="composer" id="composer">
       <label for="q" class="visually-hidden">Your question</label>
       <textarea id="q" rows="1" placeholder="Ask about Go…" autocomplete="off" required></textarea>
+      <label for="mode" class="visually-hidden">Retrieval mode</label>
+      <select id="mode" title="Retrieval mode">
+        <option value="vector">Vector</option>
+        <option value="hybrid">Hybrid</option>
+        <option value="rerank">Rerank</option>
+        <option value="hybrid-rerank">Hybrid + rerank</option>
+      </select>
       <button type="submit">Ask</button>
     </form>
   </main>
