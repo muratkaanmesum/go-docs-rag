@@ -51,11 +51,22 @@ func main() {
 		return
 	}
 
+	conn, err := connect(ctx)
+	if err != nil {
+		log.Fatal(err)
+	}
+	defer conn.Close(ctx)
+	fresh, err := reuse(ctx, conn, chunks)
+	if err != nil {
+		log.Fatal(err)
+	}
+	fmt.Printf("reused %d stored embeddings, embedding %d\n", len(chunks)-len(fresh), len(fresh))
+
 	start := time.Now()
 	e := ingest.NewEmbedder()
 	tokens := 0
-	for i := 0; i < len(chunks); i += *batch {
-		b := chunks[i:min(i+*batch, len(chunks))]
+	for i := 0; i < len(fresh); i += *batch {
+		b := fresh[i:min(i+*batch, len(fresh))]
 		texts := make([]string, len(b))
 		for j, c := range b {
 			texts[j] = c.Content
@@ -68,12 +79,12 @@ func main() {
 			b[j].Embedding = vecs[j]
 		}
 		tokens += n
-		fmt.Fprintf(os.Stderr, "\rembedded %d/%d", i+len(b), len(chunks))
+		fmt.Fprintf(os.Stderr, "\rembedded %d/%d", i+len(b), len(fresh))
 	}
 	fmt.Fprintln(os.Stderr)
 	fmt.Printf("embedded %d tokens in %s (%.0f tokens/s)\n", tokens, time.Since(start).Round(time.Second), float64(tokens)/time.Since(start).Seconds())
 
-	if err := store(ctx, chunks); err != nil {
+	if err := store(ctx, conn, chunks); err != nil {
 		log.Fatal(err)
 	}
 	fmt.Printf("stored %d chunks\n", len(chunks))
@@ -138,19 +149,46 @@ func printSizes(chunks []ingest.Chunk) {
 	fmt.Printf("chunks: %d; words p50 %d, p90 %d, p99 %d, max %d\n", len(chunks), pct(.5), pct(.9), pct(.99), words[len(words)-1])
 }
 
-func store(ctx context.Context, chunks []ingest.Chunk) error {
+func connect(ctx context.Context) (*pgx.Conn, error) {
 	url := os.Getenv("DATABASE_URL")
 	if url == "" {
 		url = "postgres://rag@localhost:5432/rag"
 	}
 	conn, err := pgx.Connect(ctx, url)
 	if err != nil {
-		return err
+		return nil, err
 	}
-	defer conn.Close(ctx)
-	if err := pgxvec.RegisterTypes(ctx, conn); err != nil {
-		return err
+	return conn, pgxvec.RegisterTypes(ctx, conn)
+}
+
+// reuse copies the stored vector of every chunk whose text is unchanged and returns the chunks
+// that still need one. A full embed takes about 17 minutes, so only new text pays for it.
+func reuse(ctx context.Context, conn *pgx.Conn, chunks []ingest.Chunk) ([]*ingest.Chunk, error) {
+	rows, err := conn.Query(ctx, `SELECT content, embedding FROM chunks WHERE embedding_model = $1`, ingest.EmbeddingModel)
+	if err != nil {
+		return nil, err
 	}
+	stored := map[string]pgvector.Vector{}
+	var content string
+	var vec pgvector.Vector
+	if _, err := pgx.ForEachRow(rows, []any{&content, &vec}, func() error {
+		stored[content] = vec
+		return nil
+	}); err != nil {
+		return nil, err
+	}
+	var fresh []*ingest.Chunk
+	for i := range chunks {
+		if v, ok := stored[chunks[i].Content]; ok {
+			chunks[i].Embedding = v.Slice()
+		} else {
+			fresh = append(fresh, &chunks[i])
+		}
+	}
+	return fresh, nil
+}
+
+func store(ctx context.Context, conn *pgx.Conn, chunks []ingest.Chunk) error {
 	tx, err := conn.Begin(ctx)
 	if err != nil {
 		return err
@@ -167,6 +205,11 @@ func store(ctx context.Context, chunks []ingest.Chunk) error {
 		}))
 	if err != nil {
 		return err
+	}
+	for _, view := range []string{"chunk_terms", "corpus_stats"} {
+		if _, err := tx.Exec(ctx, "REFRESH MATERIALIZED VIEW "+view); err != nil {
+			return fmt.Errorf("refresh %s (apply schema.sql first): %w", view, err)
+		}
 	}
 	return tx.Commit(ctx)
 }

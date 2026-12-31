@@ -18,3 +18,28 @@ func TestSources(t *testing.T) {
 		t.Errorf("refusal cited %q", got)
 	}
 }
+
+func TestGrounded(t *testing.T) {
+	cases := []struct {
+		name, answer string
+		refused      bool
+	}{
+		{"cited", "Added in Go 1.21 [1].", false},
+		{"partly covered", "Use log/slog [2]. For the rest: " + Refusal, false},
+		{"plain refusal", Refusal, true},
+		{"no citation", "GORM uses struct tags for relations.", true},
+		{"only a made-up citation", "GORM uses struct tags [9].", true},
+	}
+	for _, c := range cases {
+		if got := Refused(c.answer, 2); got != c.refused {
+			t.Errorf("%s: Refused = %v, want %v", c.name, got, c.refused)
+		}
+		want := c.answer
+		if c.refused {
+			want = Refusal
+		}
+		if got := Grounded(c.answer, 2); got != want {
+			t.Errorf("%s: Grounded = %q, want %q", c.name, got, want)
+		}
+	}
+}

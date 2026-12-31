@@ -27,7 +27,11 @@ func NewEmbedder() *Embedder {
 // Embed returns one vector per input, in input order, and the number of tokens processed.
 // truncate is off so an input over the model's context fails instead of being cut silently.
 func (e *Embedder) Embed(ctx context.Context, inputs []string) ([][]float32, int, error) {
-	body, err := json.Marshal(map[string]any{"model": EmbeddingModel, "input": inputs, "truncate": false})
+	body, err := json.Marshal(map[string]any{
+		"model": EmbeddingModel, "input": inputs, "truncate": false,
+		// An input has to fit in one batch, and Ollama's default batch stops at 2,048 tokens.
+		"options": map[string]any{"num_ctx": 8192, "num_batch": 8192},
+	})
 	if err != nil {
 		return nil, 0, err
 	}

@@ -9,6 +9,7 @@ import json
 import os
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
+import torch
 from sentence_transformers import CrossEncoder
 
 MODEL = os.environ.get("RERANK_MODEL", "BAAI/bge-reranker-v2-m3")
@@ -17,6 +18,18 @@ PORT = int(os.environ.get("RERANK_PORT", "8787"))
 MAX_TEXTS = 100
 
 model = CrossEncoder(MODEL, max_length=1024)
+# A pair always scores the same, and the eval modes rerank mostly the same chunks for each question.
+# ponytail: grows without bound, about 1 KB per pair; restart the server if it runs for long.
+scored = {}
+
+
+def score(query, texts):
+    new = [t for t in dict.fromkeys(texts) if (query, t) not in scored]
+    if new:
+        scored.update(zip(((query, t) for t in new), map(float, model.predict([(query, t) for t in new], batch_size=8))))
+        if torch.backends.mps.is_available():
+            torch.mps.empty_cache()  # unified memory: give it back between requests
+    return [scored[query, t] for t in texts]
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -32,8 +45,8 @@ class Handler(BaseHTTPRequestHandler):
         except (ValueError, KeyError, TypeError) as e:
             self.send_error(400, str(e))
             return
-        scores = model.predict([(query, t) for t in texts]) if texts else []
-        out = sorted(({"index": i, "score": float(s)} for i, s in enumerate(scores)), key=lambda r: -r["score"])
+        scores = score(query, texts)
+        out = sorted(({"index": i, "score": s} for i, s in enumerate(scores)), key=lambda r: -r["score"])
         data = json.dumps(out).encode()
         self.send_response(200)
         self.send_header("Content-Type", "application/json")

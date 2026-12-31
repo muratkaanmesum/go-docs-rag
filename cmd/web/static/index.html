@@ -31,9 +31,13 @@
       <label for="mode" class="visually-hidden">Retrieval mode</label>
       <select id="mode" title="Retrieval mode">
         <option value="vector">Vector</option>
-        <option value="hybrid">Hybrid</option>
-        <option value="rerank">Rerank</option>
-        <option value="hybrid-rerank">Hybrid + rerank</option>
+        <option value="hybrid">Hybrid (ts_rank)</option>
+        <option value="hybrid-bm25" selected>Hybrid (BM25)</option>
+        <option value="hybrid-splade">Hybrid (BM25 + SPLADE)</option>
+        <option value="rerank">Vector + rerank</option>
+        <option value="hybrid-rerank">Hybrid (ts_rank) + rerank</option>
+        <option value="hybrid-bm25-rerank">Hybrid (BM25) + rerank</option>
+        <option value="hybrid-splade-rerank">Hybrid (BM25 + SPLADE) + rerank</option>
       </select>
       <button type="submit">Ask</button>
     </form>

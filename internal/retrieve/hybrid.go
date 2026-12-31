@@ -29,23 +29,6 @@ func Keyword(ctx context.Context, conn *pgx.Conn, question string, qvec []float3
 // RRFK is the Reciprocal Rank Fusion constant; 60 is the paper's value and EKB's default.
 const RRFK = 60
 
-// Hybrid fuses the vector and keyword top-`pool` lists with RRF and returns the top k.
-func Hybrid(ctx context.Context, conn *pgx.Conn, question string, qvec []float32, k, pool int) ([]Result, error) {
-	vec, err := Vector(ctx, conn, qvec, pool)
-	if err != nil {
-		return nil, err
-	}
-	kw, err := Keyword(ctx, conn, question, qvec, pool)
-	if err != nil {
-		return nil, err
-	}
-	fused := RRF(vec, kw)
-	if len(fused) > k {
-		fused = fused[:k]
-	}
-	return fused, nil
-}
-
 // RRF merges ranked lists: each chunk scores the sum of 1/(RRFK+rank) over the lists it appears in.
 func RRF(lists ...[]Result) []Result {
 	scores := map[int64]float64{}

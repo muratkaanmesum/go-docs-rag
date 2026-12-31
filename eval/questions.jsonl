@@ -48,3 +48,6 @@
 {"question": "How do I configure a Kubernetes ingress?", "expected": [], "type": "unanswerable"}
 {"question": "How do I center a div with CSS flexbox?", "expected": [], "type": "unanswerable"}
 {"question": "Which React state management library should I pick?", "expected": [], "type": "unanswerable"}
+{"question": "How do I define a has-many relation in GORM?", "expected": [], "type": "unanswerable"}
+{"question": "What's new in Go 1.28?", "expected": [], "type": "unanswerable"}
+{"question": "How do I add a subcommand with Cobra?", "expected": [], "type": "unanswerable"}

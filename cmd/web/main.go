@@ -14,6 +14,7 @@ import (
 	"net/http"
 	"os"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -39,8 +40,6 @@ type server struct {
 	k        int
 	poolSize int
 }
-
-var modes = map[string]bool{"vector": true, "hybrid": true, "rerank": true, "hybrid-rerank": true}
 
 type chunk struct {
 	N           int     `json:"n"`
@@ -117,7 +116,11 @@ func (s *server) retrieve(ctx context.Context, question, mode string) ([]retriev
 		return nil, fmt.Errorf("database unreachable (is docker compose up?): %w", err)
 	}
 	defer conn.Release()
-	return retrieve.NewSearcher(mode, s.poolSize)(ctx, conn.Conn(), question, vecs[0], s.k)
+	search, err := retrieve.NewSearcher(mode, s.poolSize)
+	if err != nil {
+		return nil, err
+	}
+	return search(ctx, conn.Conn(), question, vecs[0], s.k)
 }
 
 func (s *server) handleRetrieve(w http.ResponseWriter, r *http.Request) {
@@ -164,7 +167,7 @@ func (s *server) handleAnswer(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, map[string]any{
 		"html":    linkCitations(renderMarkdown(text), results),
 		"cited":   answer.Cited(text, len(results)),
-		"refused": strings.Contains(text, answer.Refusal),
+		"refused": answer.Refused(text, len(results)),
 	})
 }
 
@@ -208,7 +211,7 @@ func readQuestion(w http.ResponseWriter, r *http.Request) (string, string, bool)
 		Mode     string `json:"mode"`
 	}
 	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 4<<10)).Decode(&body); err != nil {
-		writeError(w, http.StatusBadRequest, fmt.Errorf("send JSON like {\"question\": \"...\", \"mode\": \"vector\"}"))
+		writeError(w, http.StatusBadRequest, fmt.Errorf("send JSON like {\"question\": \"...\", \"mode\": \"hybrid-bm25\"}"))
 		return "", "", false
 	}
 	q := strings.TrimSpace(body.Question)
@@ -217,9 +220,9 @@ func readQuestion(w http.ResponseWriter, r *http.Request) (string, string, bool)
 		return "", "", false
 	}
 	if body.Mode == "" {
-		body.Mode = "vector"
+		body.Mode = "hybrid-bm25"
 	}
-	if !modes[body.Mode] {
+	if !slices.Contains(retrieve.Modes(), body.Mode) {
 		writeError(w, http.StatusBadRequest, fmt.Errorf("unknown retrieval mode %q", body.Mode))
 		return "", "", false
 	}

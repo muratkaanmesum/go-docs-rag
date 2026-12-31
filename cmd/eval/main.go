@@ -11,6 +11,7 @@ import (
 	"os"
 	"slices"
 	"strings"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 	pgxvec "github.com/pgvector/pgvector-go/pgx"
@@ -27,10 +28,17 @@ type question struct {
 
 func main() {
 	file := flag.String("file", "eval/questions.jsonl", "eval set")
-	mode := flag.String("mode", "vector", "retrieval: vector | hybrid | rerank | hybrid-rerank")
+	mode := flag.String("mode", "vector", "retrieval: "+strings.Join(retrieve.Modes(), " | "))
 	k := flag.Int("k", 5, "cut-off for Recall@k")
 	pool := flag.Int("pool", 20, "candidates per leg for hybrid and rerank")
+	answers := flag.String("answers", "", "instead of Recall@k, answer every unanswerable question and -sample others, and write them to this Markdown file")
+	sample := flag.Int("sample", 10, "with -answers, how many answerable questions to include")
+	model := flag.String("model", "claude-sonnet-5-5", "with -answers, Claude model ID")
 	flag.Parse()
+	search, err := retrieve.NewSearcher(*mode, *pool)
+	if err != nil {
+		log.Fatal(err)
+	}
 	ctx := context.Background()
 
 	qs, err := load(*file)
@@ -54,11 +62,18 @@ func main() {
 	}
 
 	embedder := ingest.NewEmbedder()
-	search := retrieve.NewSearcher(*mode, *pool)
+	if *answers != "" {
+		a := answerRun{conn: conn, embedder: embedder, search: search, k: *k, model: *model, mode: *mode}
+		if err := a.write(ctx, *answers, pick(qs, *sample)); err != nil {
+			log.Fatal(err)
+		}
+		return
+	}
 	hits, total := 0, 0
 	var at1, at3 int
 	byType := map[string][2]int{}
 	var mrr float64
+	var took []time.Duration
 	for _, q := range qs {
 		if len(q.Expected) == 0 {
 			continue // unanswerable: nothing to retrieve, checked at answer time (Month 3)
@@ -67,10 +82,12 @@ func main() {
 		if err != nil {
 			log.Fatal(err)
 		}
+		start := time.Now()
 		results, err := search(ctx, conn, q.Question, vecs[0], *k)
 		if err != nil {
 			log.Fatal(err)
 		}
+		took = append(took, time.Since(start))
 		total++
 		t := byType[q.Type]
 		t[1]++
@@ -98,6 +115,8 @@ func main() {
 	n := float64(total)
 	fmt.Printf("Recall@%d = %d/%d = %.3f   MRR@%d = %.3f   Recall@1 = %.3f   Recall@3 = %.3f\n",
 		*k, hits, total, float64(hits)/n, *k, mrr/n, float64(at1)/n, float64(at3)/n)
+	slices.Sort(took)
+	fmt.Printf("median search time %s (without embedding the question)\n", took[len(took)/2].Round(time.Millisecond))
 	types := make([]string, 0, len(byType))
 	for t := range byType {
 		types = append(types, t)

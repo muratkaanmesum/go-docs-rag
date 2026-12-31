@@ -22,7 +22,7 @@ func main() {
 	showChunks := flag.Bool("show-chunks", false, "print the retrieved chunks and their distances")
 	retrieveOnly := flag.Bool("retrieve-only", false, "stop after retrieval; no LLM call")
 	model := flag.String("model", "claude-sonnet-5-5", "Claude model ID")
-	mode := flag.String("mode", "vector", "retrieval: vector | hybrid | rerank | hybrid-rerank")
+	mode := flag.String("mode", "hybrid-bm25", "retrieval: "+strings.Join(retrieve.Modes(), " | "))
 	pool := flag.Int("pool", 20, "candidates per leg for hybrid and rerank")
 	flag.Usage = func() {
 		fmt.Fprintln(os.Stderr, `usage: ask [flags] "question"`)
@@ -33,6 +33,10 @@ func main() {
 	if question == "" {
 		flag.Usage()
 		os.Exit(2)
+	}
+	search, err := retrieve.NewSearcher(*mode, *pool)
+	if err != nil {
+		log.Fatal(err)
 	}
 	ctx := context.Background()
 
@@ -52,7 +56,7 @@ func main() {
 	if err := pgxvec.RegisterTypes(ctx, conn); err != nil {
 		log.Fatal(err)
 	}
-	results, err := retrieve.NewSearcher(*mode, *pool)(ctx, conn, question, vecs[0], *k)
+	results, err := search(ctx, conn, question, vecs[0], *k)
 	if err != nil {
 		log.Fatal(err)
 	}

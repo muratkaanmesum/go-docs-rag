@@ -53,7 +53,22 @@ func Ask(ctx context.Context, model, question string, excerpts []retrieve.Result
 			b.WriteString(block.Text)
 		}
 	}
-	return b.String(), nil
+	return Grounded(b.String(), len(excerpts)), nil
+}
+
+// Grounded replaces an answer that cites no excerpt with the refusal: without a source the
+// reader can check, it may come from the model's memory rather than from the docs.
+func Grounded(answer string, excerpts int) string {
+	if len(Cited(answer, excerpts)) == 0 {
+		return Refusal
+	}
+	return answer
+}
+
+// Refused reports a refusal. An answer that covers part of the question, cites it and uses the
+// refusal sentence for the rest is not one.
+func Refused(answer string, excerpts int) bool {
+	return len(Cited(answer, excerpts)) == 0
 }
 
 var marker = regexp.MustCompile(`\[(\d+)\]`)
