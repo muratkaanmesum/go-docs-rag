@@ -74,7 +74,16 @@ Two checks stand between the reader and an invented answer:
 
 The question set has six unanswerable questions. Three are far from Go (Kubernetes, CSS, React) and three are close to it (GORM, Cobra, Go 1.28, whose release notes are only a placeholder in this corpus).
 
-The answer check (`eval -answers`) has not been run yet.
+The answer check asked `claude-sonnet-5-5` all six, plus 10 answerable questions spaced evenly through the set:
+
+| Prompt | Unanswerable refused | Answerable wrongly refused |
+|---|---|---|
+| "say" the refusal sentence | 2/6 | 0/10 |
+| reply with exactly that sentence and nothing else | **5/6** | 0/10 |
+
+With the first prompt the model often wrote the refusal sentence and then described, with citations, what the excerpts covered instead. Nothing was invented, but the reader got sources for a non-answer. The question left is Go 1.28: the model says the release notes are empty and then cites plans for 1.28 from a blog post, labelled as plans. That still counts as a miss here.
+
+The 10 answers were compared claim by claim with the sections they cite, by Claude rather than by a person: 10/10 supported. That sample is small, and the prompt was tuned on the same six questions it is scored on. The answers are in [eval/answers.md](eval/answers.md).
 
 ## Run it
 

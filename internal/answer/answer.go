@@ -18,7 +18,8 @@ const instructions = `You answer questions about Go using only the documentation
 
 Rules:
 - Cite sources inline as [1], [2] matching the excerpt numbers.
-- If the excerpts don't contain the answer, say "` + Refusal + `"
+- If the excerpts don't contain the answer, reply with exactly "` + Refusal + `" and nothing else. Don't describe or cite what the excerpts cover instead.
+- If they answer only part of the question, answer that part and say what is missing.
 - Don't use outside knowledge.`
 
 func Prompt(question string, excerpts []retrieve.Result) string {
@@ -39,7 +40,7 @@ func Ask(ctx context.Context, model, question string, excerpts []retrieve.Result
 	client := anthropic.NewClient()
 	msg, err := client.Messages.New(ctx, anthropic.MessageNewParams{
 		Model:     anthropic.Model(model),
-		MaxTokens: 1024,
+		MaxTokens: 4096,
 		Messages: []anthropic.MessageParam{
 			anthropic.NewUserMessage(anthropic.NewTextBlock(Prompt(question, excerpts))),
 		},
